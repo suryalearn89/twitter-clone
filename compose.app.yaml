@@ -1,0 +1,20 @@
+services:
+  app:
+    image: localhost/current-app:local
+    pull_policy: never
+    restart: on-failure:4
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      TWITTER_TRENDS_WINDOW:
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Run infra/init.sh}
+      JWT_SECRET: ${JWT_SECRET:?Run infra/init.sh}
+      CURSOR_SECRET: ${CURSOR_SECRET:?Run infra/init.sh}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      CELEBRITY_THRESHOLD: ${CELEBRITY_THRESHOLD:-3}
+    depends_on:
+      registry: {condition: service_healthy}
+      shard0: {condition: service_healthy}
+      shard1: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      cassandra: {condition: service_healthy}
+      kafka: {condition: service_healthy}

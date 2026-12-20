@@ -1,0 +1,5 @@
+**
+!Containerfile
+!target/
+target/*
+!target/twitter-0.1-SNAPSHOT.jar

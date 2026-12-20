@@ -1,0 +1,15 @@
+services:
+  app:
+    environment:
+      OBJECT_PROVIDER: stratus
+      STRATUS_PROJECT_API: ${STRATUS_PROJECT_API:?Configure in .env}
+      STRATUS_BUCKET: ${STRATUS_BUCKET:?Configure in .env}
+      STRATUS_ENVIRONMENT: Development
+      STRATUS_ORG_ID: ${STRATUS_ORG_ID:-}
+      STRATUS_OAUTH_FILE: /run/secrets/catalyst/oauth.env
+    volumes:
+      - stratus-private:/run/secrets/catalyst:ro
+volumes:
+  stratus-private:
+    external: true
+    name: current-stratus-private

@@ -1,0 +1,26 @@
+import {account,until,sql} from './checks.mjs'
+import assert from 'node:assert/strict'
+const a=await account(),b=await account()
+const post=await a.post('Inbox')
+await b.api('/me/following/'+a.id,'PUT')
+await b.post('Reply','reply',post.id)
+await b.api('/tweets/'+post.id+'/like','PUT')
+await b.api('/tweets/'+post.id+'/repost','PUT')
+const inbox=()=>a.api('/notifications')
+await until(async()=> (await inbox()).unreadCount===4,'offline inbox')
+const notices=(await inbox()).items
+assert.deepEqual(notices.map(n=>n.type).sort(),['follow','like','reply','repost'])
+const stream=await fetch('http://127.0.0.1:8080/api/v1/notifications/stream',{headers:{cookie:a.cookie,'Last-Event-ID':String(notices[1].id)},signal:AbortSignal.timeout(10000)})
+assert.equal(stream.status,200)
+const reader=stream.body.getReader()
+let data=''
+while(!data.includes('data:'))data+=new TextDecoder().decode((await reader.read()).value)
+assert.ok(data.includes('id:'+notices[0].id))
+await reader.cancel()
+await assert.rejects(b.api('/notifications/'+notices[0].id+'/read','PUT'))
+await a.api('/notifications/'+notices[0].id+'/read','PUT')
+assert.equal((await inbox()).unreadCount,3)
+sql("UPDATE work_items SET done=0 WHERE eid IN (SELECT event_id FROM inbox WHERE recipient='"+a.id+"')")
+await until(()=>sql("SELECT COUNT(*) FROM work_items WHERE done=0 AND eid IN (SELECT event_id FROM inbox WHERE recipient='"+a.id+"')")==='0','replay')
+assert.equal((await inbox()).items.length,4)
+console.log('PASS four notification types, offline inbox, SSE resume, scoped read and replay')
